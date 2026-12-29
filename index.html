@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پژوهش اصلاح‌شده | تحلیل قیمت‌گذاری بسته‌های اینترنت</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vazirmatn Persian Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            vazir: ['Vazirmatn', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#0a0f1d',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            },
+            accent: {
+              500: '#f97316',
+              600: '#ea580c',
+            },
+            mci: {
+              50: '#ecfeff',
+              100: '#cffafe',
+              500: '#06b6d4',
+              600: '#0891b2',
+              700: '#0e7490',
+            },
+            irancell: {
+              50: '#fefce8',
+              100: '#fef9c3',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+              700: '#a16207',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .board-enter {
+      animation: fadeSlide 0.25s ease-out forwards;
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.14);
+    }
+    .svg-bar {
+      cursor: pointer;
+      transition: opacity 0.15s ease, filter 0.15s ease;
+    }
+    .svg-bar:hover {
+      opacity: 0.9;
+      filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+    }
+    @keyframes chartGrow {
+      from { transform: scaleY(.06); opacity: .45; }
+      to { transform: scaleY(1); opacity: 1; }
+    }
+    .svg-bar rect { transform-box: fill-box; transform-origin: bottom; animation: chartGrow .85s cubic-bezier(.2,.8,.2,1) both; }
+    .chart-animated line, .chart-animated path { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: chartDraw 1.5s ease-out forwards; }
+    .chart-animated polygon { opacity: 0; animation: chartArea .8s ease-out .25s forwards; }
+    @keyframes chartDraw { to { stroke-dashoffset: 0; } }
+    @keyframes chartArea { to { opacity: 1; } }
+    .svg-bar:nth-of-type(2) rect { animation-delay: .06s; }
+    .svg-bar:nth-of-type(3) rect { animation-delay: .12s; }
+    .svg-bar:nth-of-type(4) rect { animation-delay: .18s; }
+    .svg-bar:nth-of-type(5) rect { animation-delay: .24s; }
+    .svg-bar:nth-of-type(6) rect { animation-delay: .30s; }
+    .svg-bar:nth-of-type(7) rect { animation-delay: .36s; }
+    .svg-bar:nth-of-type(8) rect { animation-delay: .42s; }
+    .svg-bar:nth-of-type(9) rect { animation-delay: .48s; }
+    .model-stage-frame { display:none; }
+    .model-graphic-enter { animation: modelGraphicEnter .45s ease-out both; }
+    @keyframes modelGraphicEnter { from { opacity:.25; transform:translateY(8px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; }
+    }
+    /* Custom scrollbar for desktop polish */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#f1f5f9]">
+
+  <!-- Floating Interactive Tooltip for Charts -->
+  <div id="chartTooltip" class="fixed pointer-events-none z-50 hidden bg-[#0f172a] text-white text-xs rounded-xl px-3.5 py-2.5 shadow-2xl border border-slate-700 leading-relaxed min-w-[170px]"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-6 z-50 hidden bg-[#0f172a] text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastText">عملیات با موفقیت انجام شد.</span>
+  </div>
+
+  <!-- Top Dark Navy Header -->
+  <header class="relative overflow-hidden bg-[#0f172a] text-white border-b border-slate-800 shadow-lg">
+    <div class="pointer-events-none absolute inset-0 opacity-[0.13]" aria-hidden="true">
+      <svg class="w-full h-full" viewBox="0 0 1400 260" preserveAspectRatio="xMidYMid slice">
+        <g fill="none" stroke="#cbd5e1" stroke-width="1.5">
+          <path d="M0 205 C150 180 210 70 350 120 S560 225 700 130 930 30 1080 105 1260 180 1400 55"/>
+          <path d="M0 225 L140 195 260 205 390 145 520 170 650 95 790 130 930 55 1070 90 1200 35 1400 80"/>
+          <path d="M90 20V235 M230 20V235 M370 20V235 M510 20V235 M650 20V235 M790 20V235 M930 20V235 M1070 20V235 M1210 20V235"/>
+          <path d="M40 55H1360 M40 105H1360 M40 155H1360 M40 205H1360"/>
+        </g>
+        <g fill="#cbd5e1" font-family="sans-serif" font-size="18" opacity=".85">
+          <text x="90" y="42">P = MC</text><text x="300" y="88">D₁ / D₂</text><text x="570" y="48">Σ Q</text>
+          <text x="850" y="220">μ = ΔP / ΔQ</text><text x="1120" y="48">Qd = f(P)</text>
+        </g>
+      </svg>
+    </div>
+    <div class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 border border-slate-500/70 flex items-center justify-center shadow-lg shrink-0 overflow-hidden">
+            <svg viewBox="0 0 64 64" class="w-full h-full" role="img" aria-label="تصویر فناوری و داده">
+              <defs><linearGradient id="techGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>
+              <rect x="10" y="10" width="44" height="44" rx="10" fill="#111827" stroke="url(#techGrad)" stroke-width="2"/>
+              <path d="M20 23h24M20 31h15M20 39h24M20 47h12" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="43" cy="31" r="4" fill="#38bdf8"/><path d="M43 35v8" stroke="#38bdf8" stroke-width="2"/>
+              <path d="M7 19h5M7 31h5M7 43h5M52 19h5M52 31h5M52 43h5" stroke="#f97316" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white">
+                تحلیل تبعیض قیمت درجه دوم بسته‌های اینترنت ایران
+              </h1>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-orange-400 border border-slate-700">
+                نسخه نهایی • ۵ برد تمام‌صفحه
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              پژوهش کاربردی اقتصاد خرد | مقایسه ساختار قیمت‌گذاری بسته‌های عادی ۳۰ روزه همراه اول و ایرانسل
+            </p>
+          </div>
+        </div>
+
+        <!-- Search Filter -->
+        <div class="relative w-full lg:w-80">
+          <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="جستجو در محتوای برد فعلی..."
+            class="w-full bg-[#1e293b] text-white placeholder-slate-400 text-sm rounded-xl pr-10 pl-3.5 py-2.5 border border-slate-700 focus:outline-none focus:border-[#f97316] transition"
+          />
+        </div>
+      </div>
+      <p class="mt-4 pt-3.5 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed max-w-5xl">
+        در این پروژه، ساختار قیمت‌گذاری بسته‌های عادی ۳۰ روزه اینترنت
+        <span class="text-[#22d3ee] font-bold">همراه اول</span>
+        و
+        <span class="text-[#facc15] font-bold">ایرانسل</span>
+        (مشاهده‌شده در ۶ دی ۱۴۰۵) با تکیه بر چارچوب نظری انحصارگر و تبعیض قیمت درجه دوم بررسی می‌شود. روی هر یک از ۵ برد زیر کلیک کنید تا محتوای کامل آن به‌صورت تمام‌صفحه نمایش داده شود.
+      </p>
+    </div>
+  </header>
+
+  <!-- 5 Horizontal Board Navigation Tabs -->
+  <nav class="bg-slate-200/90 border-b border-slate-300 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-3">
+      <div id="boardTabs" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <!-- Tabs rendered dynamically by JS -->
+      </div>
+    </div>
+  </nav>
+
+  <!-- Full-Screen Active Board Content Area -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-6">
+    <div id="boardContainer" class="board-enter">
+      <!-- Active board content rendered dynamically by JS -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-[#0f172a] text-slate-400 text-xs border-t border-slate-800 py-5 mt-8">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>پروژه اقتصاد خرد: تحلیل تبعیض قیمت درجه دوم بسته‌های اینترنت ایران (همراه اول و ایرانسل)</span>
+      <span class="text-slate-500">منبع داده‌های ثبت‌شده: اپلیکیشن همراه من و ایرانسل من • تاریخ مشاهده اعلام‌شده: ۶ دی ۱۴۰۵</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================
+    // 1. DATA & UTILITIES (Verified & Corrected)
+    // =========================================================
+    const faNum = (num) => {
+      if (num === null || num === undefined || Number.isNaN(num)) return '—';
+      return num.toLocaleString('fa-IR');
+    };
+
+    // MCI (Hamrah-e Aval) 30-day normal packages - 4GB price = 56,560 Toman
+    const mciData = [
+      { gb: 1,  price: 27870 },
+      { gb: 2,  price: 37180 },
+      { gb: 3,  price: 50450 },
+      { gb: 4,  price: 56560 },
+      { gb: 5,  price: 62660 },
+      { gb: 6,  price: 73340 },
+      { gb: 30, price: 359100 },
+      { gb: 50, price: 536900 },
+    ].map((row, idx, arr) => {
+      const perGb = Math.round(row.price / row.gb);
+      const marginal = idx === 0
+        ? row.price
+        : Math.round((row.price - arr[idx - 1].price) / (row.gb - arr[idx - 1].gb));
+      return { ...row, perGb, marginal, priceK: Math.round(row.price / 1000) };
+    });
+
+    // Irancell 30-day normal packages - 4GB price = 56,570 Toman
+    const irancellData = [
+      { gb: 1,  price: 27870 },
+      { gb: 2,  price: 37180 },
+      { gb: 3,  price: 50450 },
+      { gb: 4,  price: 56570 },
+      { gb: 5,  price: 62660 },
+      { gb: 6,  price: 73340 },
+      { gb: 30, price: 359100 },
+      { gb: 50, price: 536900 },
+    ].map((row, idx, arr) => {
+      const perGb = Math.round(row.price / row.gb);
+      const marginal = idx === 0
+        ? row.price
+        : Math.round((row.price - arr[idx - 1].price) / (row.gb - arr[idx - 1].gb));
+      return { ...row, perGb, marginal, priceK: Math.round(row.price / 1000) };
+    });
+
+    const PROMPT_TEXT = `ساخت وب‌اپلیکیشن تک‌فایل (Single-file HTML)، راست‌به‌چپ (RTL) و واکنش‌گرا با فونت Vazirmatn و Tailwind CSS برای پروژه «تحلیل تبعیض قیمت درجه دوم بسته‌های اینترنت ایران».
+
+چیدمان و طراحی:
+- نوار ۵ برد افقی در بالای صفحه (زیر هدر سورمه‌ای) مشابه تب‌های ناوبری (BOARD 01 تا BOARD 05) که با کلیک روی هر برد، کل فضای پایین صفحه به‌صورت تمام‌صفحه به محتوای همان برد اختصاص می‌یابد.
+- پالت رنگی اصلی: سورمه‌ای (#0f172a / #1e293b)، طوسی، سفید و نارنجی (#f97316).
+- تم اختصاصی BOARD 03 (همراه اول): آبی فیروزه‌ای (#06b6d4 / #0891b2).
+- تم اختصاصی BOARD 04 (ایرانسل): زرد/طلایی (#eab308 / #ca8a04).
+
+محتوای هر ۵ برد:
+1. BOARD 01 (توضیح و مقدمه): مبانی اقتصادی، اهمیت قیمت‌گذاری، تفاوت مصرف‌کنندگان (کم‌مصرف و پرمصرف)، تبعیض قیمت درجه دوم، خودانتخابی (Self-selection) و مازاد مصرف‌کننده.
+2. BOARD 02 (توضیح مدل): مدل تقاضای دو گروه مصرف‌کننده در ۴ مرحله (مرحله ۱: دو تقاضا D_low و D_high با MC=0، مرحله ۲: بدون کاهش حجم با نواحی A، B و C+E، مرحله ۳: کاهش حجم بسته کوچک از y1 به y'1 با نواحی A تا E و جدول قیمت و مازاد مصرف‌کننده، مرحله ۴: حجم بهینه y* جایی که تمایل به پرداخت کم‌مصرف با فاصله عمودی h برابر شود) همراه با نمودارهای SVG واضح و دقیق برای هر مرحله.
+3. BOARD 03 (همراه اول - تم آبی فیروزه‌ای): جدول اصلاح‌شده بسته‌های عادی ۳۰ روزه همراه اول (۶ دی ۱۴۰۵)، نمودار میله‌ای SVG قیمت کل بسته‌ها (هزار تومان) و قیمت هر گیگابایت (تومان) با تولتیپ تعاملی فارسی، نمودار شماتیک تقاضا بر حسب مدل با هر دو خط D_low و D_high و نواحی A تا E، و ۵ کارت تحلیلی با جمع‌بندی انطباق ساختار بسته‌ها با منطق تبعیض قیمت درجه دوم.
+4. BOARD 04 (ایرانسل - تم زرد/طلایی): جدول اصلاح‌شده بسته‌های عادی ۳۰ روزه ایرانسل (۶ دی ۱۴۰۵)، نمودار میله‌ای SVG قیمت کل بسته‌ها و قیمت هر گیگابایت با تولتیپ تعاملی فارسی، نمودار شماتیک تقاضا بر حسب مدل با هر دو خط D_low و D_high و نواحی A تا E، و ۵ کارت تحلیلی با جمع‌بندی انطباق ساختار بسته‌ها با منطق تبعیض قیمت درجه دوم.
+5. BOARD 05 (منابع و فایل پرامپت): نتیجه‌گیری مقایسه‌ای، چارچوب تحلیل و منابع (هال واریان اقتصاد خرد میانه، اپلیکیشن همراه من و ایرانسل من در ۶ دی ۱۴۰۵) و بخش فایل پرامپت با دکمه‌های کپی و دانلود.`;
+
+    const BOARDS = [
+      { id: 'intro',    code: 'BOARD 01', title: 'توضیح و مقدمه',         subtitle: 'مبانی اقتصادی و تبعیض قیمت', activeBg: 'bg-[#0f172a] text-white border-[#0f172a]', badge: 'text-orange-400' },
+      { id: 'model',    code: 'BOARD 02', title: 'توضیح مدل',             subtitle: '۴ مرحله تقاضای دو گروه',      activeBg: 'bg-[#f97316] text-white border-[#ea580c]', badge: 'text-orange-100' },
+      { id: 'mci',      code: 'BOARD 03', title: 'همراه اول',             subtitle: 'تحلیل بسته‌ها (فیروزه‌ای)',   activeBg: 'bg-[#0891b2] text-white border-[#0e7490]', badge: 'text-cyan-100' },
+      { id: 'irancell', code: 'BOARD 04', title: 'ایرانسل',               subtitle: 'تحلیل بسته‌ها (زرد/طلایی)',   activeBg: 'bg-[#eab308] text-[#0f172a] border-[#ca8a04]', badge: 'text-amber-900' },
+      { id: 'sources',  code: 'BOARD 05', title: 'منابع و فایل پرامپت',   subtitle: 'نتیجه‌گیری، محدودیت و دانلود', activeBg: 'bg-[#1e293b] text-white border-[#0f172a]', badge: 'text-slate-300' },
+    ];
+
+    let activeBoardId = 'intro';
+    let searchQuery = '';
+
+    // =========================================================
+    // 2. TOOLTIP & TOAST HELPERS
+    // =========================================================
+    const tooltipEl = document.getElementById('chartTooltip');
+
+    function showTooltip(evt, htmlContent) {
+      tooltipEl.innerHTML = htmlContent;
+      tooltipEl.classList.remove('hidden');
+      moveTooltip(evt);
+    }
+
+    function moveTooltip(evt) {
+      const padding = 14;
+      const rect = tooltipEl.getBoundingClientRect();
+      let left = evt.clientX + padding;
+      let top = evt.clientY - rect.height - 10;
+      if (left + rect.width > window.innerWidth - 12) {
+        left = evt.clientX - rect.width - padding;
+      }
+      if (top < 12) {
+        top = evt.clientY + padding;
+      }
+      tooltipEl.style.left = `${left}px`;
+      tooltipEl.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      tooltipEl.classList.add('hidden');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // Safe clipboard copy (works inside iFrames)
+    function copyPrompt() {
+      const textArea = document.createElement('textarea');
+      textArea.value = PROMPT_TEXT;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('متن پرامپت با موفقیت در کلیپ‌بورد کپی شد.');
+      } catch (e) {
+        showToast('خطا در کپی کردن؛ لطفاً دستی انتخاب و کپی کنید.');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function downloadPrompt() {
+      const blob = new Blob([PROMPT_TEXT], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'prompt-second-degree-price-discrimination.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('فایل پرامپت دانلود شد.');
+    }
+
+    // =========================================================
+    // 3. SVG CHART GENERATORS
+    // =========================================================
+
+    // Bar chart for Operator (Total Price in K Toman OR Price per GB in Toman)
+    function createBarChartSVG(data, metric, barColor, labelColor, operatorName) {
+      const width = 620;
+      const height = 270;
+      const padLeft = 24;
+      const padRight = 24;
+      const padTop = 36;
+      const padBottom = 42;
+      const chartW = width - padLeft - padRight;
+      const chartH = height - padTop - padBottom;
+
+      const values = data.map(d => metric === 'total' ? d.priceK : d.perGb);
+      const maxVal = Math.max(...values) * 1.12;
+      const slotW = chartW / data.length;
+      const barW = slotW * 0.62;
+
+      const bars = data.map((d, i) => {
+        const val = metric === 'total' ? d.priceK : d.perGb;
+        const barH = Math.max(8, (val / maxVal) * chartH);
+        const x = padLeft + i * slotW + (slotW - barW) / 2;
+        const y = padTop + chartH - barH;
+        const displayTop = faNum(val);
+        const unitLabel = metric === 'total' ? 'هزار تومان' : 'تومان/گیگ';
+        const tipHtml = `
+          <div class="font-bold text-orange-300 mb-1">${operatorName} • بسته ${faNum(d.gb)} گیگابایت</div>
+          <div class="flex justify-between gap-4"><span>قیمت کل:</span><span class="font-bold">${faNum(d.price)} تومان</span></div>
+          <div class="flex justify-between gap-4"><span>هر گیگ:</span><span class="font-bold">${faNum(d.perGb)} تومان</span></div>
+          <div class="flex justify-between gap-4"><span>قیمت افزایشی هر گیگ در این بازه:</span><span class="font-bold">${faNum(d.marginal)} تومان</span></div>
+          <div class="mt-1 pt-1 border-t border-slate-700 text-[10px] text-slate-300">نمایش محور: ${displayTop} ${unitLabel}</div>
+        `.replace(/"/g, '&quot;');
+
+        return `
+          <g class="svg-bar"
+             onmouseenter="showTooltip(event, '${tipHtml}')"
+             onmousemove="moveTooltip(event)"
+             onmouseleave="hideTooltip()">
+            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="6" fill="${barColor}" />
+            <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${labelColor}">${displayTop}</text>
+            <text x="${(x + barW / 2).toFixed(1)}" y="${(height - 14).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155" dir="ltr">${d.gb} GB</text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto chart-animated" xmlns="http://www.w3.org/2000/svg">
+          <line x1="${padLeft}" y1="${padTop + chartH}" x2="${width - padRight}" y2="${padTop + chartH}" stroke="#cbd5e1" stroke-width="2" />
+          ${bars}
+        </svg>
+      `;
+    }
+
+    // Schematic Demand Model SVG for Operators (INCLUDES BOTH D_low AND D_high!)
+    function createOperatorDemandSVG(accentStroke) {
+      return `
+        <svg viewBox="0 0 560 320" class="w-full h-auto chart-animated" xmlns="http://www.w3.org/2000/svg">
+          <!-- Areas -->
+          <polygon points="60,115 215,215 215,270 60,270" fill="#e2e8f0" />
+          <polygon points="215,215 290,270 215,270" fill="#6ee7b7" />
+          <polygon points="60,38 215,140 215,215 60,115" fill="#fbcfe8" />
+          <polygon points="215,140 290,192 290,270 215,215" fill="#fdba74" />
+          <polygon points="290,192 405,270 290,270" fill="#bae6fd" />
+
+          <!-- Dashed Vertical Guides -->
+          <line x1="215" y1="140" x2="215" y2="270" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="5,4" />
+          <line x1="290" y1="192" x2="290" y2="270" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="5,4" />
+
+          <!-- Demand Lines: D_low & D_high -->
+          <line x1="60" y1="115" x2="290" y2="270" stroke="${accentStroke}" stroke-width="4" stroke-linecap="round" />
+          <line x1="60" y1="38"  x2="405" y2="270" stroke="${accentStroke}" stroke-width="4" stroke-linecap="round" />
+
+          <!-- Demand Line Labels -->
+          <text x="148" y="206" font-size="13" font-weight="800" fill="#0f172a" dir="ltr">D_low</text>
+          <text x="275" y="138" font-size="13" font-weight="800" fill="#0f172a" dir="ltr">D_high</text>
+
+          <!-- Axes -->
+          <line x1="60" y1="20" x2="60" y2="270" stroke="#0f172a" stroke-width="2.5" />
+          <line x1="60" y1="270" x2="495" y2="270" stroke="#0f172a" stroke-width="2.5" />
+          <text x="42" y="30" font-size="16" font-weight="800" fill="#0f172a">P</text>
+          <text x="505" y="275" font-size="16" font-weight="800" fill="#0f172a">Q</text>
+
+          <!-- Region Letters -->
+          <text x="122" y="232" font-size="18" font-weight="800" fill="#1e293b">A</text>
+          <text x="122" y="128" font-size="18" font-weight="800" fill="#831843">C</text>
+          <text x="252" y="216" font-size="18" font-weight="800" fill="#7c2d12">E</text>
+          <text x="234" y="256" font-size="16" font-weight="800" fill="#064e3b">D</text>
+          <text x="322" y="250" font-size="18" font-weight="800" fill="#0c4a6e">B</text>
+
+          <!-- X-Axis Ticks -->
+          <text x="215" y="294" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" dir="ltr">6GB</text>
+          <text x="290" y="294" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a" dir="ltr">y₁</text>
+          <text x="405" y="294" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" dir="ltr">50GB</text>
+          <text x="64" y="308" font-size="13" font-weight="700" fill="#334155" dir="ltr">MC = 0</text>
+        </svg>
+      `;
+    }
+
+    // 4 Model Stage SVGs for BOARD 02
+    const modelStageSVGs = [
+      // Stage 1: Two Demands
+      `<svg viewBox="0 0 420 250" class="w-full h-auto">
+        <line x1="50" y1="90" x2="220" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="28" x2="310" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="16" x2="50" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <line x1="50" y1="205" x2="380" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <text x="34" y="24" font-size="14" font-weight="800" fill="#0f172a">P</text>
+        <text x="388" y="210" font-size="14" font-weight="800" fill="#0f172a">Q</text>
+        <text x="108" y="168" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">D_low</text>
+        <text x="180" y="92" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">D_high</text>
+        <text x="310" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">y₂</text>
+        <text x="50" y="240" font-size="12" font-weight="700" fill="#334155" dir="ltr">MC = 0</text>
+      </svg>`,
+      // Stage 2: Without reducing small package
+      `<svg viewBox="0 0 420 250" class="w-full h-auto">
+        <polygon points="50,90 220,205 50,205" fill="#e2e8f0"/>
+        <polygon points="50,28 220,144 220,205 50,90" fill="#fbcfe8"/>
+        <polygon points="220,144 310,205 220,205" fill="#bae6fd"/>
+        <line x1="220" y1="144" x2="220" y2="205" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="4,3"/>
+        <line x1="50" y1="90" x2="220" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="28" x2="310" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="16" x2="50" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <line x1="50" y1="205" x2="380" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <text x="34" y="24" font-size="14" font-weight="800" fill="#0f172a">P</text>
+        <text x="388" y="210" font-size="14" font-weight="800" fill="#0f172a">Q</text>
+        <text x="102" y="178" font-size="15" font-weight="800" fill="#1e293b">A</text>
+        <text x="122" y="114" font-size="13" font-weight="800" fill="#831843" dir="ltr">C + E</text>
+        <text x="246" y="190" font-size="15" font-weight="800" fill="#0c4a6e">B</text>
+        <text x="220" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">y₁</text>
+        <text x="310" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">y₂</text>
+        <text x="50" y="240" font-size="12" font-weight="700" fill="#334155" dir="ltr">MC = 0</text>
+      </svg>`,
+      // Stage 3: Reducing small package
+      `<svg viewBox="0 0 420 250" class="w-full h-auto">
+        <polygon points="50,90 170,171 170,205 50,205" fill="#e2e8f0"/>
+        <polygon points="170,171 220,205 170,205" fill="#6ee7b7"/>
+        <polygon points="50,28 170,110 170,171 50,90" fill="#fbcfe8"/>
+        <polygon points="170,110 220,144 220,205 170,171" fill="#fdba74"/>
+        <polygon points="220,144 310,205 220,205" fill="#bae6fd"/>
+        <line x1="170" y1="110" x2="170" y2="205" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="4,3"/>
+        <line x1="220" y1="144" x2="220" y2="205" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="4,3"/>
+        <line x1="50" y1="90" x2="220" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="28" x2="310" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="16" x2="50" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <line x1="50" y1="205" x2="380" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <text x="34" y="24" font-size="14" font-weight="800" fill="#0f172a">P</text>
+        <text x="388" y="210" font-size="14" font-weight="800" fill="#0f172a">Q</text>
+        <text x="96" y="178" font-size="15" font-weight="800" fill="#1e293b">A</text>
+        <text x="98" y="100" font-size="15" font-weight="800" fill="#831843">C</text>
+        <text x="195" y="164" font-size="14" font-weight="800" fill="#7c2d12">E</text>
+        <text x="184" y="196" font-size="13" font-weight="800" fill="#064e3b">D</text>
+        <text x="246" y="190" font-size="15" font-weight="800" fill="#0c4a6e">B</text>
+        <text x="170" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a" dir="ltr">y'₁</text>
+        <text x="220" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">y₁</text>
+        <text x="310" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">y₂</text>
+        <text x="50" y="240" font-size="12" font-weight="700" fill="#334155" dir="ltr">MC = 0</text>
+      </svg>`,
+      // Stage 4: Optimal Quantity y*
+      `<svg viewBox="0 0 420 250" class="w-full h-auto">
+        <polygon points="50,90 132,146 132,205 50,205" fill="#e2e8f0"/>
+        <line x1="132" y1="84" x2="132" y2="146" stroke="#0f172a" stroke-width="3"/>
+        <line x1="132" y1="146" x2="132" y2="205" stroke="#10b981" stroke-width="3"/>
+        <line x1="50" y1="90" x2="220" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="28" x2="310" y2="205" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="50" y1="16" x2="50" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <line x1="50" y1="205" x2="380" y2="205" stroke="#0f172a" stroke-width="2"/>
+        <text x="34" y="24" font-size="14" font-weight="800" fill="#0f172a">P</text>
+        <text x="388" y="210" font-size="14" font-weight="800" fill="#0f172a">Q</text>
+        <text x="142" y="120" font-size="14" font-weight="800" fill="#0f172a">h</text>
+        <text x="142" y="180" font-size="14" font-weight="800" fill="#059669">h</text>
+        <text x="132" y="226" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a" dir="ltr">y*</text>
+        <text x="310" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a" dir="ltr">y₂</text>
+        <text x="50" y="240" font-size="12" font-weight="700" fill="#334155" dir="ltr">MC = 0</text>
+      </svg>`
+    ];
+
+    // =========================================================
+    // 4. BOARD RENDERERS
+    // =========================================================
+
+    function matchesSearch(text) {
+      if (!searchQuery.trim()) return true;
+      return text.toLowerCase().includes(searchQuery.trim().toLowerCase());
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('boardTabs');
+      container.innerHTML = BOARDS.map(b => {
+        const isActive = b.id === activeBoardId;
+        const baseClasses = 'tab-btn text-right rounded-xl px-4 py-3 border shadow-sm flex flex-col justify-between cursor-pointer';
+        const stateClasses = isActive
+          ? `${b.activeBg} shadow-md scale-[1.01]`
+          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-slate-400';
+        const codeColor = isActive ? b.badge : 'text-slate-400';
+        return `
+          <button onclick="selectBoard('${b.id}')" class="${baseClasses} ${stateClasses}">
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="text-[10px] font-extrabold tracking-widest uppercase ${codeColor}" dir="ltr">${b.code}</span>
+              ${isActive ? '<span class="w-2 h-2 rounded-full bg-current opacity-85"></span>' : ''}
+            </div>
+            <div class="mt-1 font-extrabold text-sm sm:text-base leading-snug">${b.title}</div>
+            <div class="text-[11px] opacity-80 mt-0.5 truncate">${b.subtitle}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectBoard(id) {
+      activeBoardId = id;
+      renderTabs();
+      renderActiveBoard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderIntroBoard() {
+      const cards = [
+        {
+          tag: 'مبانی اقتصاد خرد',
+          title: 'اهمیت قیمت‌گذاری در بازار',
+          body: 'قیمت‌گذاری یکی از موضوعات مهم اقتصاد خرد است چون هم سود بنگاه و هم رفاه مصرف‌کننده به آن وابسته است. بنگاه‌ها روش‌های مختلفی برای قیمت‌گذاری دارند؛ از تعیین یک قیمت یکسان برای همه تا تبعیض قیمت.',
+          highlight: 'border-r-4 border-r-[#f97316]'
+        },
+        {
+          tag: 'ساختار نظری',
+          title: 'تبعیض قیمت درجه دوم',
+          body: 'تبعیض قیمت درجه دوم به رفتار و انتخاب مصرف‌کننده وابسته است. مصرف‌کنندگان تقاضای متفاوتی دارند (کم‌مصرف و پرمصرف)، ولی بنگاه نمی‌داند هر فرد در کدام گروه است. بنابراین چند بسته عرضه می‌کند تا هر کس خودش انتخاب کند.',
+          highlight: 'border-r-4 border-r-[#0f172a]'
+        },
+        {
+          tag: 'هدف بنگاه',
+          title: 'جذب مازاد مصرف‌کننده',
+          body: 'بنگاهی که قدرت بازار دارد (مانند انحصارگر) می‌تواند از طریق ارائه منوی چندحجمی و خودانتخابی مصرف‌کنندگان، بخش بیشتری از مازاد مصرف‌کننده را به درآمد و سود تبدیل کند.',
+          highlight: 'border-r-4 border-r-[#f97316]'
+        },
+        {
+          tag: 'کاربرد در اینترنت',
+          title: 'تفاوت مصرف‌کنندگان اینترنت',
+          body: 'مصرف‌کنندگان اینترنت از نظر میزان مصرف و تمایل به پرداخت با یکدیگر تفاوت دارند. در این شرایط بنگاه با یک بسته یکسان نمی‌تواند مازاد مصرف‌کننده هر دو گروه را جذب کند. این خودانتخابی مبنای تحلیل بسته‌های همراه اول و ایرانسل است.',
+          highlight: 'border-r-4 border-r-[#0f172a]'
+        }
+      ].filter(c => matchesSearch(c.title + ' ' + c.body + ' ' + c.tag));
+
+      return `
+        <section class="space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <span class="text-xs font-extrabold text-[#f97316] uppercase tracking-wider" dir="ltr">BOARD 01 • INTRODUCTION</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-[#0f172a] mt-1">مبانی اقتصادی و مقدمه پژوهش</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">برد ۱ از ۵</span>
+            </div>
+            <p class="mt-4 text-slate-600 text-sm sm:text-base leading-8 max-w-4xl">
+              در این بخش چارچوب مفهومی قیمت‌گذاری در اقتصاد خرد معرفی می‌شود. بررسی می‌کنیم چرا اپراتورهای تلفن همراه به‌جای فروش اینترنت با یک نرخ ثابت برای هر گیگابایت، بسته‌های ۳۰ روزه با حجم‌ها و قیمت‌های متنوع عرضه می‌کنند و این رفتار چگونه با مفهوم <strong class="text-[#0f172a]">تبعیض قیمت درجه دوم</strong> و <strong class="text-[#0f172a]">خودانتخابی (Self-selection)</strong> توضیح داده می‌شود.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${cards.map(c => `
+              <article class="card-hover bg-white rounded-2xl border border-slate-200 ${c.highlight} p-6 shadow-sm">
+                <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-3">${c.tag}</span>
+                <h3 class="text-lg font-extrabold text-[#0f172a] mb-2">${c.title}</h3>
+                <p class="text-sm text-slate-600 leading-7">${c.body}</p>
+              </article>
+            `).join('') || '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500">موردی مطابق با جستجوی شما یافت نشد.</div>'}
+          </div>
+
+          <div class="bg-[#0f172a] text-white rounded-2xl p-6 shadow-md grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+            <div class="bg-[#1e293b] rounded-xl p-4 border border-slate-700">
+              <div class="text-xs text-slate-400">تعداد اپراتورهای مورد بررسی</div>
+              <div class="text-2xl font-black text-orange-400 mt-1">۲ اپراتور</div>
+              <div class="text-[11px] text-slate-300 mt-1">همراه اول و ایرانسل</div>
+            </div>
+            <div class="bg-[#1e293b] rounded-xl p-4 border border-slate-700">
+              <div class="text-xs text-slate-400">نوع بسته‌های تحلیل‌شده</div>
+              <div class="text-2xl font-black text-[#22d3ee] mt-1">۳۰ روزه عادی</div>
+              <div class="text-[11px] text-slate-300 mt-1">حجم‌های ۱ تا ۵۰ گیگابایت</div>
+            </div>
+            <div class="bg-[#1e293b] rounded-xl p-4 border border-slate-700">
+              <div class="text-xs text-slate-400">تاریخ ثبت داده‌ها</div>
+              <div class="text-2xl font-black text-[#facc15] mt-1">۶ دی ۱۴۰۵</div>
+              <div class="text-[11px] text-slate-300 mt-1">اپلیکیشن همراه من و ایرانسل من</div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderModelBoard() {
+      const stages = [
+        {
+          title: 'مرحله ۱: دو تقاضا',
+          svg: modelStageSVGs[0],
+          desc: 'محور افقی مقدار/حجم و محور عمودی تمایل به پرداخت را نشان می‌دهد. D_low تقاضای گروه کم‌مصرف و D_high تقاضای گروه پرمصرف را نمایش می‌دهد. برای ساده‌سازی، مدل هزینه نهایی را صفر فرض می‌کند؛ بنابراین در همین مدل ساده‌شده، درآمد فروش با سود عملیاتی برابر می‌شود. این فرض، واقعیت هزینه شبکه را توصیف نمی‌کند.'
+        },
+        {
+          title: 'مرحله ۲: بدون کاهش حجم',
+          svg: modelStageSVGs[1],
+          desc: 'در این مرحله، نواحی A و B بخش‌های متناظر با انتخاب دو نوع بسته را نشان می‌دهند و نواحی C و E در نمودار، بخش‌های مرتبط با مازاد و درآمد را نمایش می‌دهند. منوی بسته‌ها باید طوری تنظیم شود که گروه کم‌مصرف بسته کوچک و گروه پرمصرف بسته بزرگ را انتخاب کند؛ یعنی انتخاب‌ها از طریق خودانتخابی شکل بگیرند.'
+        },
+        {
+          title: 'مرحله ۳: کاهش حجم بسته کوچک',
+          svg: modelStageSVGs[2],
+          desc: 'با کاهش حجم بسته کوچک از y₁ به y′₁، نواحی نمودار تغییر می‌کنند. A و C بخش‌های باقی‌مانده در ساختار جدید را نشان می‌دهند؛ E و D نواحی تغییر‌یافته‌ای هستند که در مقایسه اثر این جابه‌جایی بر درآمد و مازاد اهمیت دارند؛ B نیز ناحیه مربوط به بسته بزرگ را نشان می‌دهد. بنابراین در این مرحله، مقایسه نواحی E و D برای توضیح اثر خالص تغییر حجم اهمیت دارد.'
+        },
+        {
+          title: 'مرحله ۴: حجم بهینه (y*)',
+          svg: modelStageSVGs[3],
+          desc: 'در مرحله پایانی، y* حجم بهینه بسته کوچک را نشان می‌دهد. فاصله عمودی h در این نقطه، معیار تعیین حجم بهینه در چارچوب مدل است؛ به‌گونه‌ای که منوی بسته‌ها هم برای گروه کم‌مصرف جذاب بماند و هم گروه پرمصرف را به انتخاب بسته بزرگ هدایت کند.'
+        }
+      ].filter(s => matchesSearch(s.title + ' ' + s.desc));
+      window.__modelStages = stages;
+      currentModelStage = 0;
+
+      return `
+        <section class="space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <span class="text-xs font-extrabold text-[#f97316] uppercase tracking-wider" dir="ltr">BOARD 02 • ECONOMIC MODEL</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-[#0f172a] mt-1">مدل تقاضای دو گروه مصرف‌کننده</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-orange-50 text-[#f97316] border border-orange-200">برد ۲ از ۵</span>
+            </div>
+            <p class="mt-4 text-slate-600 text-sm sm:text-base leading-8 max-w-4xl">
+              مصرف‌کنندگان از نظر میزان مصرف اینترنت و تمایل به پرداخت یکسان نیستند. گروه کم‌مصرف معمولاً برای حجم‌های پایین‌تر ارزش بیشتری قائل است و به بسته‌ای با حجم و پرداخت کمتر نیاز دارد؛ در مقابل، گروه پرمصرف از حجم بالاتر منفعت بیشتری می‌برد و ممکن است حاضر باشد برای دسترسی به آن مبلغ بیشتری بپردازد. چون اپراتور نمی‌تواند نوع هر مصرف‌کننده را مستقیماً مشاهده کند، به‌جای تعیین قیمت متفاوت بر اساس هویت افراد، منویی از بسته‌ها با حجم‌ها و قیمت‌های متفاوت عرضه می‌کند. در این سازوکار، مصرف‌کننده با توجه به نیاز و تمایل به پرداخت خود گزینه مناسب را انتخاب می‌کند؛ این انتخاب داوطلبانه همان «خودانتخابی» است و مبنای تحلیل تبعیض قیمت درجه دوم در این پژوهش قرار می‌گیرد.
+            </p>
+          </div>
+
+          <div class="space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="bg-slate-50 border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-3">
+                <h3 class="font-extrabold text-[#0f172a]">نمایش متحرک چهار مرحله مدل</h3>
+                <span class="text-[11px] font-bold text-[#f97316]">حرکت مرحله‌به‌مرحله</span>
+              </div>
+              <div class="p-5">
+                <div id="modelStageDisplay" class="w-full flex flex-col items-center">
+                  <div id="modelStageTitle" class="text-sm font-extrabold text-[#0f172a] mb-3">${stages[0]?.title || ''}</div>
+                  <div id="modelStageGraphic" class="w-full max-w-[620px] min-h-[250px] flex items-center justify-center">${stages[0]?.svg || ''}</div>
+                  <div id="modelStageExplanation" class="mt-5 w-full rounded-xl border border-orange-200 bg-orange-50 px-5 py-4 text-xs sm:text-sm text-slate-700 leading-7 text-center">${stages[0]?.desc || ''}</div>
+                </div>
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <button type="button" onclick="changeModelStage(-1)" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">مرحله قبل</button>
+                  <span id="modelStageCounter" class="text-xs font-bold text-slate-500">مرحله ۱ از ${stages.length}</span>
+                  <button type="button" onclick="changeModelStage(1)" class="rounded-lg bg-[#f97316] px-4 py-2 text-sm font-bold text-white hover:bg-[#ea580c]">مرحله بعد</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+              <div class="flex items-center justify-between gap-3 mb-3">
+                <h3 class="font-extrabold text-[#0f172a]">چهار مرحله در یک نگاه</h3>
+                <span class="text-[11px] text-slate-500">نمای ثابت مراحل مدل</span>
+              </div>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                ${stages.map((stage, i) => `
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-2 flex flex-col items-center">
+                    <div class="text-[11px] font-extrabold text-slate-700 mb-1 text-center">${stage.title}</div>
+                    <div class="w-full max-w-[205px] mx-auto [&>svg]:w-full [&>svg]:h-auto">${stage.svg}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Explanation of the diagram and its regions -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-[#0f172a] text-white flex items-center justify-between gap-3">
+              <h3 class="font-extrabold text-base">توضیح نمودار و نواحی آن</h3>
+              <span class="text-[11px] text-orange-300 font-semibold">شرح اجزای A تا E</span>
+            </div>
+            <div class="px-6 py-4">
+              <p class="text-sm leading-7 text-slate-600">نمودار، تغییر ساختار منوی دو بسته را در جریان مراحل مدل نشان می‌دهد. در مرحله دوم، نواحی مشخص‌شده اجزای وضعیت اولیه را نمایش می‌دهند. با کاهش حجم بسته کوچک در مرحله سوم، بخشی از این نواحی تفکیک یا جابه‌جا می‌شود و اثر تغییر حجم بر درآمد حاصل از فروش و مازاد مرتبط با بسته‌ها قابل مقایسه می‌شود.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-right">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr><th class="px-6 py-3">نماد</th><th class="px-6 py-3">توضیح در چارچوب نمودار</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-700">
+                  <tr><td class="px-6 py-3 font-extrabold">A</td><td class="px-6 py-3 leading-7">بخشی از ناحیه مربوط به بسته کوچک که در مقایسه وضعیت اولیه و وضعیت پس از کاهش حجم، در ساختار جدید باقی می‌ماند.</td></tr>
+                  <tr><td class="px-6 py-3 font-extrabold">B</td><td class="px-6 py-3 leading-7">ناحیه مرتبط با بسته بزرگ که در مقایسه دو وضعیت منوی بسته‌ها، بخش مربوط به انتخاب بسته بزرگ را نشان می‌دهد.</td></tr>
+                  <tr><td class="px-6 py-3 font-extrabold">C</td><td class="px-6 py-3 leading-7">بخشی از ناحیه‌ای که در مرحله دوم همراه با E به‌صورت C + E نمایش داده شده و در مرحله سوم به‌صورت مستقل مشخص می‌شود.</td></tr>
+                  <tr><td class="px-6 py-3 font-extrabold">D</td><td class="px-6 py-3 leading-7">ناحیه‌ای که در مرحله سوم و پس از کاهش حجم بسته کوچک ظاهر می‌شود و در مقایسه با ناحیه E، تغییر حاصل از این جابه‌جایی را نشان می‌دهد.</td></tr>
+                  <tr><td class="px-6 py-3 font-extrabold">E</td><td class="px-6 py-3 leading-7">بخشی از ناحیه C + E در وضعیت اولیه که پس از کاهش حجم بسته کوچک از C تفکیک می‌شود و در مقایسه اثر تغییر حجم اهمیت دارد.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="px-6 py-4 text-sm leading-7 text-slate-600">بنابراین، مقایسه نواحی A تا E نشان می‌دهد که تغییر حجم بسته کوچک چگونه ترکیب نواحی نمودار را تغییر می‌دهد. در تحلیل مرحله سوم، مقایسه E و D برای توضیح اثر خالص این تغییر اهمیت دارد.</p>
+          </div>
+
+        </section>
+      `;
+    }
+
+    let currentModelStage = 0;
+    function changeModelStage(step) {
+      const frames = window.__modelStages || [];
+      if (!frames.length) return;
+      currentModelStage = (currentModelStage + step + frames.length) % frames.length;
+      const stage = frames[currentModelStage];
+      const title = document.getElementById('modelStageTitle');
+      const graphic = document.getElementById('modelStageGraphic');
+      const explanation = document.getElementById('modelStageExplanation');
+      const counter = document.getElementById('modelStageCounter');
+      if (title) title.textContent = stage.title;
+      if (graphic) {
+        graphic.innerHTML = stage.svg;
+        graphic.classList.remove('model-graphic-enter');
+        void graphic.offsetWidth;
+        graphic.classList.add('model-graphic-enter');
+      }
+      if (explanation) explanation.textContent = stage.desc;
+      if (counter) counter.textContent = `مرحله ${currentModelStage + 1} از ${frames.length}`;
+    }
+
+    function renderOperatorBoard(config) {
+      const { code, name, theme, data, note4gb, correctionNote } = config;
+      const filteredCards = [
+        {
+          title: 'بسته کوچک (۶ گیگ)',
+          body: `قیمت ثبت‌شده بسته ۶ گیگ ${faNum(73340)} تومان است. این گزینه در سمت بسته‌های کم‌حجم منو قرار می‌گیرد و برای مشترکانی با الگوی مصرف پایین‌تر طراحی شده است.`
+        },
+        {
+          title: 'بسته بزرگ (۵۰ گیگ)',
+          body: `قیمت ثبت‌شده بسته ۵۰ گیگ ${faNum(536900)} تومان است. حجم بالاتر و قیمت متوسط پایین‌تر، این گزینه را برای مشترکان پرمصرف جذاب می‌کند و منطق تخفیف مقداری را در منوی بسته‌ها نشان می‌دهد.`
+        },
+        {
+          title: 'خودانتخابی (Self-selection)',
+          body: 'در تبعیض قیمت درجه دوم، بنگاه منویی از بسته‌ها عرضه می‌کند و مصرف‌کنندگان با توجه به نیاز و تمایل به پرداخت خود انتخاب می‌کنند. تنوع حجم و قیمت در منوی این اپراتور همین امکان خودانتخابی را برای مشترکان فراهم می‌کند.'
+        },
+        {
+          title: 'کاهش حجم بسته کوچک',
+          body: 'در چارچوب مدل، تنظیم حجم بسته کوچک می‌تواند فاصله گزینه‌ها را افزایش دهد و انتخاب بسته بزرگ را برای گروه پرمصرف جذاب‌تر کند؛ در عین حال بسته کوچک برای گروه کم‌مصرف همچنان گزینه‌ای متناسب با نیاز و بودجه او باقی می‌ماند.'
+        },
+        {
+          title: 'تخفیف مقداری (Volume Discount)',
+          body: `قیمت متوسط هر گیگ از ${faNum(27870)} تومان در بسته ۱ گیگ به حدود ${faNum(10738)} تومان در بسته ۵۰ گیگ می‌رسد؛ این الگو نشان‌دهنده تخفیف مقداری و قیمت‌گذاری غیرخطی است و با سازوکار خودانتخابی در تبعیض قیمت درجه دوم انطباق دارد. ${note4gb}`
+        }
+      ].filter(c => matchesSearch(c.title + ' ' + c.body));
+
+      return `
+        <section class="space-y-6">
+          <!-- Operator Hero Banner -->
+          <div class="${theme.bannerBg} ${theme.bannerText} rounded-2xl p-6 sm:p-8 shadow-md border ${theme.bannerBorder}">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider opacity-85" dir="ltr">${code} • ${config.enName}</span>
+                <div class="flex flex-wrap items-center gap-3 mt-1">
+                  <h2 class="text-2xl sm:text-3xl font-black">تحلیل بسته‌های ۳۰ روزه ${name}</h2>
+                  <span class="inline-flex items-center gap-2 rounded-xl bg-white/90 text-slate-900 px-3 py-1.5 shadow-sm border border-white/70">
+                    ${name === 'همراه اول' ? '<img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/MCI_logo_%282025%29.svg" alt="لوگوی رسمی همراه اول" class="h-9 w-auto max-w-[118px] object-contain" loading="lazy"><span class="font-black text-sm">همراه اول</span>' : '<img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/MTN_Irancell_Logo.svg" alt="لوگوی رسمی ایرانسل" class="h-9 w-auto max-w-[88px] object-contain" loading="lazy"><span class="font-black text-sm">ایرانسل</span>'}
+                  </span>
+                </div>
+                <p class="text-sm opacity-90 mt-2">داده‌های ثبت‌شده در این پژوهش از اپلیکیشن ${config.appName} در ۶ دی ۱۴۰۵ هستند؛ جدول‌ها مبنای تحلیل توصیفی و مقایسه ساختار قیمت‌گذاری این اپراتور هستند.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1.5 rounded-xl text-xs font-bold ${theme.pillBg}">۱ تا ۵۰ گیگابایت</span>
+                <span class="px-3 py-1.5 rounded-xl text-xs font-bold ${theme.pillBg}">کاهش قیمت متوسط هر گیگ: حدود ۶۱.۵٪</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Corrected Data Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-extrabold text-[#0f172a]">جدول اصلاح‌شده بسته‌های عادی ۳۰ روزه ${name}</h3>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${theme.badge}">${correctionNote}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-right">
+                <thead class="${theme.thead}">
+                  <tr>
+                    <th class="px-5 py-3.5 font-bold">حجم بسته (گیگابایت)</th>
+                    <th class="px-5 py-3.5 font-bold">قیمت کل (تومان)</th>
+                    <th class="px-5 py-3.5 font-bold">قیمت متوسط هر گیگ (تومان)</th>
+                    <th class="px-5 py-3.5 font-bold">قیمت افزایشی بین دو بسته متوالی</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${data.map(row => `
+                    <tr class="hover:bg-slate-50 ${row.gb === 4 ? theme.highlightRow : ''}">
+                      <td class="px-5 py-3 font-extrabold text-[#0f172a]">${faNum(row.gb)} گیگابایت </td>
+                      <td class="px-5 py-3 font-bold">${faNum(row.price)}</td>
+                      <td class="px-5 py-3 font-semibold text-slate-700">${faNum(row.perGb)}</td>
+                      <td class="px-5 py-3 text-slate-600">${faNum(row.marginal)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Two Interactive Bar Charts -->
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-extrabold text-[#0f172a] text-sm sm:text-base">نمودار قیمت کل بسته‌ها (هزار تومان)</h3>
+                <span class="text-[11px] font-semibold text-slate-500">هاور برای جزئیات</span>
+              </div>
+              ${createBarChartSVG(data, 'total', theme.barColor1, theme.labelColor, name)}
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-extrabold text-[#0f172a] text-sm sm:text-base">نمودار قیمت هر گیگابایت (تومان)</h3>
+                <span class="text-[11px] font-semibold text-slate-500">کاهش قیمت متوسط = تخفیف مقداری</span>
+              </div>
+              ${createBarChartSVG(data, 'perGb', theme.barColor2, theme.labelColor, name)}
+            </div>
+          </div>
+
+          <!-- Schematic Demand Model SVG (WITH BOTH D_low & D_high) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-extrabold text-[#0f172a] text-base sm:text-lg">نمودار شماتیک تقاضا بر حسب مدل (${name})</h3>
+                <p class="text-xs text-slate-500 mt-0.5">شامل هر دو خط تقاضای کم‌مصرف (<span dir="ltr" class="font-mono font-bold">D_low</span>) و پرمصرف (<span dir="ltr" class="font-mono font-bold">D_high</span>) و نواحی A تا E</p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full ${theme.badge}">نماینده‌ها: 6GB و 50GB</span>
+            </div>
+            <div class="max-w-2xl mx-auto">
+              ${createOperatorDemandSVG(theme.demandStroke)}
+            </div>
+            <p class="text-xs text-slate-500 text-center mt-3">
+              خط پایین تقاضای کم‌مصرف (<strong>D_low</strong>) و خط بالا تقاضای پرمصرف (<strong>D_high</strong>) است. بسته ۶ گیگ نماینده بسته کوچک و ۵۰ گیگ نماینده بسته بزرگ در نظر گرفته شده است؛ y₁ حجم فرضی بسته کوچک پیش از کاهش است.
+            </p>
+          </div>
+
+          <!-- 5 Analytical Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${filteredCards.map((c, idx) => `
+              <article class="card-hover bg-white rounded-2xl border border-slate-200 ${theme.cardAccent} p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-extrabold ${theme.accentText}">تحلیل ۰${faNum(idx + 1)}</span>
+                </div>
+                <h4 class="font-extrabold text-[#0f172a] mb-2">${c.title}</h4>
+                <p class="text-sm text-slate-600 leading-7">${c.body}</p>
+              </article>
+            `).join('')}
+          </div>
+
+          <div class="rounded-2xl border ${theme.bannerBorder} ${theme.bannerBg} ${theme.bannerText} p-6 shadow-md">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-9 h-9 rounded-xl bg-white/20 grid place-items-center font-black">✓</span>
+              <h3 class="text-lg font-black">جمع‌بندی انطباق با مدل تبعیض قیمت درجه دوم</h3>
+            </div>
+            <p class="text-sm leading-8">
+              ساختار بسته‌های ${name} با منطق مدل تبعیض قیمت درجه دوم انطباق دارد: اپراتور به‌جای عرضه یک نرخ یکنواخت، منویی از بسته‌ها با حجم و قیمت متفاوت ارائه می‌کند؛ قیمت متوسط هر گیگابایت در بسته‌های بزرگ‌تر کاهش می‌یابد و مشترک با توجه به الگوی مصرف خود از میان گزینه‌ها انتخاب می‌کند. بنابراین، روش قیمت‌گذاری مشاهده‌شده را می‌توان نمونه‌ای از قیمت‌گذاری غیرخطی مبتنی بر تخفیف مقداری و سازوکار خودانتخابی دانست.
+            </p>
+            <p class="text-sm leading-7 mt-2 font-semibold">
+              نتیجه: بله؛ الگوی عرضه بسته‌ها با چارچوب نظری تبعیض قیمت درجه دوم سازگار است و منطق این روش قیمت‌گذاری در ساختار منوی بسته‌های این اپراتور مشاهده می‌شود.
+            </p>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSourcesBoard() {
+      return `
+        <section class="space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <span class="text-xs font-extrabold text-[#f97316] uppercase tracking-wider" dir="ltr">BOARD 05 • SOURCES & PROMPT</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-[#0f172a] mt-1">نتیجه‌گیری نهایی، منابع و فایل پرامپت</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">برد ۵ از ۵</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="text-lg font-extrabold text-[#0f172a] mb-3">روش تحلیل و تفکیک شواهد از تفسیر</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-600 leading-7">
+              <div class="rounded-xl bg-slate-50 p-4"><strong class="text-[#0f172a]">۱. داده مشاهده‌شده</strong><p>حجم و قیمت اسمی بسته‌های ثبت‌شده در دو اپلیکیشن؛ واحد قیمت تومان و دوره اعتبار ۳۰ روز.</p></div>
+              <div class="rounded-xl bg-slate-50 p-4"><strong class="text-[#0f172a]">۲. محاسبه توصیفی</strong><p>قیمت متوسط هر گیگ = قیمت کل بسته ÷ حجم بسته. قیمت افزایشی بین دو گزینه = اختلاف قیمت ÷ اختلاف حجم.</p></div>
+              <div class="rounded-xl bg-slate-50 p-4"><strong class="text-[#0f172a]">۳. تفسیر نظری</strong><p>کاهش قیمت متوسط، تخفیف مقداری را نشان می‌دهد و منوی چندحجمی امکان خودانتخابی مصرف‌کنندگان را فراهم می‌کند؛ دو ویژگی محوری قیمت‌گذاری غیرخطی و تبعیض قیمت درجه دوم.</p></div>
+            </div>
+            
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Conclusion -->
+            <article class="card-hover bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#f97316] p-6 shadow-sm">
+              <h3 class="text-lg font-extrabold text-[#0f172a] mb-3">نتیجه‌گیری مقایسه‌ای</h3>
+              <ul class="space-y-3 text-sm text-slate-600 leading-7 list-disc pr-5">
+                <li>در داده‌های ثبت‌شده، هر دو اپراتور منوی چندحجمی دارند و قیمت متوسط هر گیگ در بسته‌های بزرگ‌تر عموماً پایین‌تر است. این مشاهده نشان‌دهنده <strong>تخفیف مقداری و قیمت‌گذاری غیرخطی</strong> است و با منطق تبعیض قیمت درجه دوم، یعنی عرضه منوی چندبسته‌ای و فراهم شدن امکان خودانتخابی، انطباق دارد.</li>
+                <li>در هر دو اپراتور، منوی چندحجمی بسته‌ها و کاهش قیمت متوسط هر گیگابایت با افزایش حجم مشاهده می‌شود؛ این الگو با قیمت‌گذاری غیرخطی و منطق تبعیض قیمت درجه دوم سازگار است.</li>
+              </ul>
+            </article>
+
+            <!-- Limitations -->
+            <article class="card-hover bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#0f172a] p-6 shadow-sm">
+              <h3 class="text-lg font-extrabold text-[#0f172a] mb-3">چارچوب و مفروضات تحلیل</h3>
+              <ul class="space-y-3 text-sm text-slate-600 leading-7 list-disc pr-5">
+                <li>تحلیل بر مقایسه بسته‌های عادی ۳۰ روزه و شاخص قیمت متوسط هر گیگابایت استوار است؛ این مبنا امکان مقایسه منوی بسته‌ها و شناسایی تخفیف مقداری را فراهم می‌کند.</li>
+                <li>در نمودار نظری، <span dir="ltr" class="font-mono">MC = 0</span> و توابع تقاضا به‌صورت ساده‌شده نمایش داده شده‌اند تا منطق انتخاب بسته‌ها و سازگاری انگیزشی روشن شود.</li>
+                <li>چارچوب نظری، رفتار مصرف‌کنندگان را در دو گروه کم‌مصرف و پرمصرف صورت‌بندی می‌کند و تفاوت الگوی مصرف را مبنای طراحی منوی بسته‌ها قرار می‌دهد.</li>
+              </ul>
+            </article>
+
+            <!-- Sources -->
+            <article class="card-hover bg-white rounded-2xl border border-slate-200 border-t-4 border-t-[#0891b2] p-6 shadow-sm">
+              <h3 class="text-lg font-extrabold text-[#0f172a] mb-3">منابع</h3>
+              <ul class="space-y-3 text-sm text-slate-600 leading-7 list-disc pr-5">
+                <li>واریان، هال آر.، <em>اقتصاد خرد میانه</em>، مباحث قیمت‌گذاری غیرخطی، تبعیض قیمت درجه دوم و سازگاری انگیزشی (مباحث قیمت‌گذاری غیرخطی و تبعیض قیمت درجه دوم).</li>
+                <li>اپلیکیشن <strong>همراه من</strong>، داده‌های ثبت‌شده توسط تهیه‌کننده پروژه؛ تاریخ مشاهده اعلام‌شده: ۶ دی ۱۴۰۵.</li>
+                <li>اپلیکیشن <strong>ایرانسل من</strong>، داده‌های ثبت‌شده توسط تهیه‌کننده پروژه؛ تاریخ مشاهده اعلام‌شده: ۶ دی ۱۴۰۵.</li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- Prompt File Card -->
+          <div class="bg-[#0f172a] text-white rounded-2xl border border-slate-800 shadow-lg overflow-hidden">
+            <div class="px-6 py-4 bg-[#1e293b] border-b border-slate-700 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-extrabold text-base text-white">فایل پرامپت ساخت این وب‌اپلیکیشن</h3>
+                <p class="text-xs text-slate-300 mt-0.5">می‌توانید متن کامل پرامپت را کپی کرده یا به‌صورت فایل متنی دانلود کنید.</p>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <button onclick="copyPrompt()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#f97316] hover:bg-[#ea580c] text-white transition shadow cursor-pointer">
+                  کپی متن پرامپت
+                </button>
+                <button onclick="downloadPrompt()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-slate-600 transition cursor-pointer">
+                  دانلود فایل (.txt)
+                </button>
+              </div>
+            </div>
+            <pre class="p-6 text-xs sm:text-sm text-slate-200 leading-8 whitespace-pre-wrap font-vazir overflow-x-auto">${PROMPT_TEXT}</pre>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderActiveBoard() {
+      const container = document.getElementById('boardContainer');
+      let html = '';
+
+      if (activeBoardId === 'intro') {
+        html = renderIntroBoard();
+      } else if (activeBoardId === 'model') {
+        html = renderModelBoard();
+      } else if (activeBoardId === 'mci') {
+        html = renderOperatorBoard({
+          code: 'BOARD 03',
+          enName: 'HAMRAH-E AVAL (MCI)',
+          name: 'همراه اول',
+          appName: 'همراه من',
+          data: mciData,
+          note4gb: '',
+          correctionNote: 'اصلاح‌شده: ۴ گیگ = ۵۶,۵۶۰ تومان | هر گیگ = ۱۴,۱۴۰ تومان',
+          theme: {
+            bannerBg: 'bg-gradient-to-l from-[#0891b2] to-[#0e7490]',
+            bannerText: 'text-white',
+            bannerBorder: 'border-[#06b6d4]',
+            pillBg: 'bg-white/20 text-white',
+            badge: 'bg-cyan-50 text-[#0e7490] border border-cyan-200',
+            thead: 'bg-cyan-50 text-[#0e7490]',
+            highlightRow: 'bg-cyan-50/60',
+            barColor1: '#06b6d4',
+            barColor2: '#0e7490',
+            labelColor: '#0e7490',
+            demandStroke: '#0891b2',
+            cardAccent: 'border-r-4 border-r-[#06b6d4]',
+            accentText: 'text-[#0891b2]',
+          }
+        });
+      } else if (activeBoardId === 'irancell') {
+        html = renderOperatorBoard({
+          code: 'BOARD 04',
+          enName: 'MTN IRANCELL',
+          name: 'ایرانسل',
+          appName: 'ایرانسل من',
+          data: irancellData,
+          note4gb: '',
+          correctionNote: 'اصلاح‌شده: ۴ گیگ = ۵۶,۵۷۰ تومان | هر گیگ = ۱۴,۱۴۳ تومان',
+          theme: {
+            bannerBg: 'bg-gradient-to-l from-[#eab308] to-[#facc15]',
+            bannerText: 'text-[#0f172a]',
+            bannerBorder: 'border-[#ca8a04]',
+            pillBg: 'bg-[#0f172a]/10 text-[#0f172a]',
+            badge: 'bg-amber-50 text-[#a16207] border border-amber-200',
+            thead: 'bg-amber-50 text-[#a16207]',
+            highlightRow: 'bg-amber-50/70',
+            barColor1: '#eab308',
+            barColor2: '#0f172a',
+            labelColor: '#854d0e',
+            demandStroke: '#d97706',
+            cardAccent: 'border-r-4 border-r-[#eab308]',
+            accentText: 'text-[#a16207]',
+          }
+        });
+      } else if (activeBoardId === 'sources') {
+        html = renderSourcesBoard();
+      }
+
+      container.classList.remove('board-enter');
+      void container.offsetWidth; // trigger reflow for smooth animation
+      container.innerHTML = html;
+      container.classList.add('board-enter');
+    }
+
+    // Search Input Handler
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderActiveBoard();
+    });
+
+    // Initial Render
+    renderTabs();
+    renderActiveBoard();
+  </script>
+</body>
+</html>
